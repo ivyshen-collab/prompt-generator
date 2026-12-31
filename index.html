@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com; base-uri 'none'; form-action 'none'"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prompt 產生器</title>
+<style>
+:root{--ink:#16233F;--body:#3E4A5C;--mute:#5E6878;--line:#DFE6EF;--edge:#8C99AC;--bg:#F4F7FC;--blue:#0055FF;--soft:#EAF1FF;--red:#B3261E}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--body);font:16px/1.65 "Noto Sans TC","PingFang TC",system-ui,sans-serif}
+main{max-width:880px;margin:0 auto;padding:0 20px 96px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:72px}
+h1{font-size:18px;color:var(--ink);margin:0;display:flex;align-items:center;gap:10px;white-space:nowrap}h1::before{content:"";width:22px;height:22px;border-radius:7px 7px 7px 2px;background:var(--blue)}
+h2{font-size:22px;line-height:1.35;color:var(--ink);margin:0 0 18px}h3{font-size:16px;color:var(--ink);margin:32px 0 10px}
+p{margin:0 0 12px}.mute,label small{color:var(--mute);font-size:14px;font-weight:400}label small{margin-left:8px}
+#whoami{margin:0;display:flex;align-items:center;gap:10px;white-space:nowrap}
+.card{background:#fff;border-radius:20px;padding:32px;margin-top:16px;box-shadow:0 1px 2px rgba(22,35,63,.05),0 8px 28px rgba(22,35,63,.05)}
+.hero{border-radius:28px;padding:56px 44px 128px;background:linear-gradient(160deg,#B9AEFA,#BFCDFB 48%,#AEE8E1)}.hero h2{font-size:38px;line-height:1.25;margin:0 0 10px;text-wrap:balance}.hero p{color:var(--ink);font-size:17px;margin:0}
+.who{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:-84px 24px 0}.w1{position:relative;display:grid}
+.w1>button:first-child{display:block;text-align:left;border:1px solid transparent;border-radius:20px;padding:24px 22px 26px;font-weight:400;color:var(--mute);font-size:15px;box-shadow:0 10px 30px rgba(22,35,63,.12);transition:transform .16s,border-color .16s}.w1>button:first-child:hover{background:#fff;border-color:var(--blue);transform:translateY(-3px)}
+.w1 svg{display:block;width:48px;height:48px;padding:12px;border-radius:14px;background:var(--soft);fill:none;stroke:var(--blue);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;margin-bottom:20px}.w1 strong{display:block;color:var(--ink);font-size:19px;line-height:1.4;margin-bottom:4px}.w1>.i{position:absolute;right:20px;top:24px;margin:0}
+label{display:block;font-weight:600;color:var(--ink);margin:20px 0 8px}label:first-child{margin-top:0}.lb{display:flex;align-items:center;margin:20px 0 8px}.lb label{margin:0}
+input,textarea,select{width:100%;font:inherit;color:var(--ink);background:#fff;border:1px solid var(--edge);border-radius:12px;padding:12px 14px}input::placeholder,textarea::placeholder{color:#6B7789}
+textarea{resize:vertical;min-height:96px}:is(input,textarea,select,button,summary,a):focus-visible{outline:3px solid #8FA0FF;outline-offset:2px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;margin-top:4px}.two>div{min-width:0}.two label{margin-top:16px}
+details{margin-top:20px}summary{cursor:pointer;color:var(--blue);font-weight:600;width:fit-content}
+button{font:inherit;font-weight:600;border-radius:999px;padding:10px 20px;border:1px solid #C5CFDC;background:#fff;color:var(--ink);cursor:pointer}
+button:hover{background:var(--soft)}button.main{background:var(--blue);border-color:var(--blue);color:#fff}button.main:hover{background:#0044CC}button:disabled{opacity:.5;cursor:default}
+#go,#eok{padding:13px 30px;font-size:17px}.quiet{border-color:transparent;color:var(--blue);padding:8px 14px;font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:24px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}.seg button{padding:8px 16px}:is(.seg,.ans) button[aria-pressed=true]{border-color:var(--blue);background:var(--soft);color:var(--blue)}
+.tabs{display:flex;gap:4px;overflow-x:auto;background:var(--bg);border-radius:14px;padding:4px;margin-bottom:18px}.tabs button{flex:1;border:0;border-radius:10px;background:none;white-space:nowrap;padding:8px 14px;color:var(--mute)}.tabs button[aria-selected=true]{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(22,35,63,.14)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);margin:8px 0 28px;counter-reset:s}.steps button{position:relative;border:0;background:none;padding:0 0 4px;color:var(--mute);counter-increment:s}
+.steps button::before{content:counter(s);position:relative;z-index:1;display:grid;place-items:center;width:36px;height:36px;margin:0 auto 6px;border-radius:50%;background:#fff;border:2px solid #C5CFDC;color:var(--mute)}.steps button+button::after{content:"";position:absolute;top:17px;right:50%;width:100%;height:2px;background:#C5CFDC}
+.steps button.on::before{border-color:var(--blue);color:var(--blue)}.steps button.on::after{background:var(--blue)}.steps button[aria-selected=true]{color:var(--ink)}.steps button[aria-selected=true]::before{background:var(--blue);border-color:var(--blue);color:#fff}
+#s2{padding:16px 32px}#s2 details{margin:0}
+.st{position:relative;padding:0 0 28px 50px}.st:last-child{padding-bottom:0}#eweb .st:last-child{padding-bottom:28px}.st strong{display:flex;align-items:center;color:var(--ink);font-size:17px;min-height:34px;margin-bottom:8px}.no{position:absolute;left:0;top:0;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--soft);color:var(--blue);font-size:16px}.st textarea{margin-bottom:12px}
+#easy{border-top:1px solid var(--line);margin-top:28px;padding-top:4px}#easy h3{margin:24px 0 18px}
+#edit{min-height:420px;line-height:1.75}.bar{display:flex;justify-content:flex-end;margin-bottom:8px}
+.over{color:var(--red);font-weight:700}.msg{padding:14px 18px;border-radius:14px;margin-top:18px;background:var(--soft);color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}.msg.err{background:#FCECEA;color:var(--red)}
+ul{margin:0;padding-left:20px}li{margin:4px 0}.e{color:var(--red)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{font-size:13px;font-weight:600;border-radius:999px;padding:3px 11px;background:#EAEEF2;color:var(--body)}.chip.p{background:#E3F6E1;color:#1B6E22}.chip.f{background:#FFDCE0;color:#A5122A}.chip.k{background:#D6F1F7;color:#0B5A6B}
+.rows{border:1px solid var(--line);border-radius:14px;margin-top:14px;max-height:440px;overflow:auto}.rows details{margin:0;border-bottom:1px solid var(--line);padding:12px 16px}.rows details:last-child{border:0}.rows summary{width:auto;color:var(--ink);font-weight:500}.rows pre,.issue p{white-space:pre-wrap;font:inherit;font-size:14px;margin:8px 0 0;overflow-wrap:anywhere}
+.issue{border-top:1px solid var(--line);padding:18px 0}.issue:first-child{border:0;padding-top:0}.issue label{display:flex;gap:10px;align-items:flex-start;margin:0;font-weight:500}.issue input{width:18px;height:18px;margin-top:5px;flex:none}.issue .chip{flex:none}.issue .t{flex:1}
+.ans{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.ans button{padding:6px 16px;font-size:14px}.issue .ans input{flex:1 1 100%;width:100%;height:auto;margin:0}
+#help{background:var(--bg);border:0;border-radius:16px;padding:22px 24px;margin-top:18px}#help ol{margin:12px 0 0;padding-left:22px}#help li{margin:10px 0}#help li button{margin-left:8px;padding:5px 14px;font-size:14px}
+.pr{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border-top:1px solid var(--line);padding:16px 0}.pr:first-child{border:0}.pr div{flex:1 1 220px}.pr strong{color:var(--ink);display:block;font-size:17px}
+.i{width:22px;height:22px;padding:0;border-radius:50%;border:1.5px solid currentColor;color:#5F7390;background:none;font:700 13px/1 Georgia,serif;margin-left:8px;flex:none;vertical-align:3px;position:relative}.i::after{content:"";position:absolute;inset:-10px}.i:hover{color:var(--blue)}
+[popover],dialog{border:0;border-radius:20px;padding:28px;color:var(--body);background:#fff;box-shadow:0 20px 60px rgba(22,35,63,.28);margin:auto}[popover]{width:min(460px,calc(100vw - 32px));max-height:85vh;overflow:auto}dialog{width:min(620px,calc(100vw - 32px))}:is([popover],dialog)::backdrop{background:rgba(22,35,63,.4)}[popover] h2{font-size:20px;margin:0 0 10px}[popover] p{margin:0 0 14px}[popover] ul{margin:0 0 16px}[popover] strong{color:var(--ink)}
+@media(max-width:700px){.two,.who{grid-template-columns:1fr}.who{margin:-84px 12px 0;gap:12px}.w1>button:first-child{display:grid;grid-template-columns:48px 1fr;column-gap:16px;padding:18px 52px 18px 18px}.w1 svg{grid-row:1/3;margin:0}.w1 strong{align-self:end;margin:0}.w1>.i{right:18px}.hero{padding:36px 24px 116px;border-radius:22px}.hero h2{font-size:29px}.card{padding:22px 18px;border-radius:16px}#s2{padding:14px 18px}header{min-height:60px}#whon{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><main>
+<header><h1>Prompt 產生器</h1><p id="whoami" class="mute" hidden><span id="whon"></span><button id="rewho" class="quiet">換一種方式</button></p></header>
+<section id="v0" hidden><div class="hero"><h2>你想怎麼做？</h2><p>給一個網址，寫出第一版 avatar prompt。</p></div><div class="who">
+<div class="w1"><button data-w="easy"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.500 4h-7A2.500 2.500 0 0 0 4 6.500v7A2.500 2.500 0 0 0 6.500 16H8"/></svg><strong>第一次用</strong>跟著步驟複製貼上</button><button type="button" class="i" popovertarget="i-easy" aria-label="說明：第一次用">i</button></div>
+<div class="w1"><button data-w="key"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l8.500-8.500M16 7l3 3M13.500 9.500l2 2"/></svg><strong>我有 API key</strong>直接產生和測試</button><button type="button" class="i" popovertarget="i-key" aria-label="說明：API key">i</button></div>
+<div class="w1"><button data-w="skill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a1.500 1.500 0 0 1 1.500 1.500v9A1.500 1.500 0 0 1 19 17h-6l-4.500 3.500V17H5a1.500 1.500 0 0 1-1.500-1.500v-9A1.500 1.500 0 0 1 5 5zM8 9.500h8M8 12.700h5"/></svg><strong>我用 Claude</strong>在對話裡完成</button><button type="button" class="i" popovertarget="i-skill" aria-label="說明：skill">i</button></div></div></section>
+<section class="card" id="vs" hidden><h2>加進 Claude<button type="button" class="i" popovertarget="i-skill" aria-label="說明：skill">i</button></h2>
+<div class="st"><strong><b class="no">1</b>下載 skill</strong><a id="skdl" href="./perxona-prompt-generator.skill" download>perxona-prompt-generator.skill</a></div>
+<div class="st"><strong><b class="no">2</b>到 Claude 設定的 Skills 上傳</strong></div>
+<div class="st"><strong><b class="no">3</b>開新對話，貼上這段</strong><textarea id="sksay" readonly aria-label="開場白">用 perxona-prompt-generator 幫這個客戶寫 avatar prompt。
+網站：（貼上網址）
+avatar 要做的事：（一兩句描述）</textarea><button id="skcopy">複製</button></div></section>
+<nav class="steps" role="tablist" aria-label="步驟" id="steps"><button role="tab" id="t1" data-v="v1" aria-controls="v1">產生</button><button role="tab" id="t2" data-v="v2" aria-controls="v2">確認</button><button role="tab" id="t3" data-v="v3" aria-controls="v3">測試</button></nav>
+<section class="card" id="s2"><details id="aibox" open><summary id="aisum">用哪個 AI？</summary><div style="margin-top:16px">
+<div class="seg" id="prov"></div>
+<div id="keybox"><div class="lb"><label for="key">API key<small>不會儲存</small></label><button type="button" class="i" popovertarget="i-key" aria-label="說明：API key">i</button></div><input id="key" type="password" autocomplete="off" spellcheck="false">
+<div class="row" style="margin-top:12px"><button id="load">連接</button><span class="mute" id="kmsg"></span><a id="klink" target="_blank" rel="noopener noreferrer" hidden></a></div></div>
+<div id="modelbox" style="margin-top:20px" hidden><label for="model">模型</label><select id="model"></select></div>
+<p id="handtip" hidden></p></div></details></section>
+<div id="v1" role="tabpanel" aria-labelledby="t1"><section class="card" id="s1"><h2>這個 avatar 要幫誰？</h2>
+<label for="url">網站</label><input id="url" type="url" placeholder="https://" autocomplete="off">
+<label for="desc">它要做什麼</label><textarea id="desc" placeholder="例如：在官網幫第一次來的客人挑禮物"></textarea>
+<details><summary>補充細節</summary>
+<div class="two"><div><label for="name">名字</label><input id="name"></div><div><label for="voice">說話像誰</label><input id="voice" placeholder="愛開玩笑的老闆娘"></div>
+<div><label for="place">在哪裡遇到訪客</label><input id="place" placeholder="官網、展場、LINE"></div><div><label for="goal">希望訪客做什麼</label><input id="goal" placeholder="預約、下單、留資料"></div>
+<div><label for="langs">會說的語言</label><input id="langs" placeholder="中文、英文、日文"></div><div><label for="lang">prompt 的語言</label><select id="lang"><option value="zh-TW">繁體中文</option><option value="ja">日文</option><option value="en">英文</option></select></div></div>
+<label for="avoid">不能說的事</label><textarea id="avoid" style="min-height:60px"></textarea>
+<label for="extra" id="exlab">其他資料</label><textarea id="extra" placeholder="價目表、常見問題、門市資訊"></textarea><button id="fup" style="margin-top:10px">選擇檔案</button><input id="file" type="file" accept=".txt,.md,.csv" multiple style="display:none" aria-label="選擇資料檔">
+<div class="lb"><label for="tasks">任務</label><button type="button" class="i" popovertarget="i-task" aria-label="說明：任務怎麼分">i</button></div><select id="tasks"><option value="one">放在一個任務（建議）</option><option value="multi">分成幾個任務</option></select>
+</details>
+<div id="easy" hidden><h3>在同一個 AI 對話裡做</h3>
+<div id="eweb"><div class="st"><strong><b class="no">1</b>請 AI 讀網站</strong><button id="ec1">複製第一段指令</button></div>
+<div class="st"><strong><b class="no">2</b>貼回整理好的內容<button type="button" class="i" popovertarget="i-read" aria-label="說明：先抽查內容">i</button></strong><textarea id="ekb" aria-label="AI 整理好的網站內容" placeholder="貼上前，先抽查價格和時間"></textarea><button id="eup">或上傳檔案</button><input id="efile" type="file" accept=".txt,.md,.csv" hidden></div></div>
+<div class="st"><strong><b class="no en">3</b>請 AI 寫 prompt</strong><button id="ec2">複製第二段指令</button></div>
+<div class="st"><strong><b class="no en">4</b>貼回整段回答</strong><textarea id="epr" aria-label="AI 寫好的 prompt"></textarea><button class="main" id="eok">去確認</button></div></div>
+<div class="row" id="gorow"><button class="main" id="go">產生基準版</button><button id="stop" hidden>停止</button></div>
+<div class="msg" id="status" role="status" hidden></div>
+<div id="help" hidden><strong>請其他 AI 幫忙讀<button type="button" class="i" popovertarget="i-read" aria-label="說明：先抽查內容">i</button></strong>
+<ol><li>貼到 ChatGPT、Gemini 或 Claude<button id="hcopy">複製指令</button></li><li>抽查價格和時間</li><li>把結果存成 txt 或 md 檔<button id="hup">上傳檔案</button></li><li>再按一次「產生基準版」</li></ol></div>
+</section></div>
+<div id="v2" role="tabpanel" aria-labelledby="t2" hidden><section class="card none" hidden><h2>還沒有 prompt</h2><button class="main" data-go="v1">去產生</button></section>
+<div id="s3"><section class="card" id="ask1"><h2 id="askp"></h2><div id="asks"></div>
+<div class="row"><button class="main" id="cfix">照這些改</button><button id="ready">去貼上</button><button id="cundo" class="quiet" hidden>回到上一版</button></div>
+<div class="msg" id="cstatus" role="status" hidden></div>
+<details id="full"><summary>看全文</summary><div style="margin-top:16px"><div class="tabs" role="tablist" id="tabs"></div><textarea id="edit" aria-label="prompt 內容，修改會自動儲存"></textarea><div class="bar" style="margin:8px 0 0"><span id="cnt"></span></div></div></details></section>
+<section class="card" id="paste2" hidden><h2>貼進 Perxona 後台<button type="button" class="i" popovertarget="i-four" aria-label="說明：四層 prompt">i</button></h2>
+<div id="pl"></div><div class="pr" id="kbtip" hidden><div><strong>知識庫檔<button type="button" class="i" popovertarget="i-kb" aria-label="說明：知識庫">i</button></strong><span class="mute">內容 › 知識庫</span></div><button id="kb">下載知識庫檔</button></div>
+<details id="lbox"><summary id="lsum"></summary><div id="later" style="margin-top:8px"></div></details>
+<div class="row"><button class="main" id="toTest">貼好了，去測試</button><button id="back">回去確認</button><button id="dl" class="quiet">下載全部 prompt</button></div></section></div></div>
+<div id="v3" role="tabpanel" aria-labelledby="t3" hidden><section class="card none" hidden><h2>還沒有 prompt</h2><button class="main" data-go="v1">去產生</button></section>
+<section class="card" id="s4"><div class="tabs" role="tablist" id="mode"><button role="tab" data-m="one">改一句</button><button role="tab" data-m="many">整批測試</button></div>
+<div id="one"><h2>哪一句回得不好？<button type="button" class="i" popovertarget="i-fb" aria-label="說明：怎麼試聊和回報">i</button></h2><textarea id="fb" aria-label="回得不好的對話" style="min-height:130px" placeholder="客人：有什麼適合長輩的？&#10;avatar：我們有很多精彩商品…&#10;→ 太空泛，應該先問預算"></textarea>
+<div class="row"><button class="main" id="rev">改這一句</button></div><details><summary>試聊題目</summary><div id="test" style="margin-top:8px"></div></details></div>
+<div id="many" hidden>
+<h2>案例 <span id="bn">0</span> 題<button type="button" class="i" popovertarget="i-bank" aria-label="說明：可以匯入什麼">i</button></h2>
+<div class="row" style="margin-top:0"><button id="mk">幫我出題</button><button id="imp">匯入檔案</button><button id="ex">下載匯入檔</button><button id="clr" class="quiet">清空</button><input id="bf" type="file" accept=".csv,.tsv,.json,.txt,.md" multiple hidden></div>
+<div class="rows" id="bank" hidden></div>
+<h3>測試<button type="button" class="i" popovertarget="i-test" aria-label="說明：試跑和自動改">i</button></h3>
+<div class="row" style="margin-top:0"><button class="main" id="sim">試跑</button><span id="autoBox" style="display:flex;gap:8px;align-items:center"><button id="auto">自動改</button><select id="rounds" aria-label="自動改幾輪" style="width:auto"><option value="1">1 輪</option><option value="2">2 輪</option><option value="3" selected>3 輪</option><option value="5">5 輪</option></select></span></div>
+<details><summary>貼上評量系統的結果</summary><textarea id="paste" style="margin-top:12px" aria-label="評量系統的結果" placeholder="先打開未過的案例，再全選複製「執行結果」頁"></textarea></details>
+<div id="res" hidden><h3>結果</h3><div class="chips" id="sum"></div><p id="cmp" style="margin:10px 0 0"></p><div class="rows" id="fails"></div></div>
+<div class="row"><button id="diag">找出原因</button></div>
+<div id="iss" hidden><h3>原因</h3><div id="isl"></div><div class="row"><button class="main" id="fix">照勾選的改</button><button id="todoDl">下載其他要補的事</button></div></div></div>
+<div class="msg" id="rstatus" role="status" hidden></div>
+<p id="next" style="margin:18px 0 0" hidden>把新版貼回後台，再測一次。<button type="button" class="i" popovertarget="i-retest" aria-label="說明：怎麼重測">i</button></p>
+<div class="row" id="undoRow" hidden><button id="toPaste">看改好的版本</button><button id="undo" class="quiet">回到上一版</button></div></section></div>
+<div popover id="i-easy"><h2>第一次用</h2><p>不用安裝，也不用 API key。用你平常的 ChatGPT、Gemini 或 Claude 就可以。</p><p>這裡會給你兩段指令：第一段請 AI 讀網站，第二段請它寫 prompt。貼過去，再把回答貼回來。</p><button popovertarget="i-easy" popovertargetaction="hide">知道了</button></div>
+<div popover id="i-key"><h2>API key 是什麼？</h2><p>一串像密碼的英數字，讓這個工具直接叫 AI 做事，你就不用自己複製貼上。</p>
+<p><strong>我有訂閱，算有嗎？</strong><br>不算。ChatGPT、Claude、Gemini 的付費訂閱是給你在網頁或 App 聊天用的，API key 要另外建立，費用通常也分開，用多少算多少。</p>
+<p><strong>怎麼知道我有沒有？</strong><br>不記得自己建立過，就是沒有。選「第一次用」就好，用你現在的訂閱或免費帳號一樣能完成。</p>
+<p><strong>想要一把，去哪裡拿？</strong>選一家，登入後建立新的 key：</p>
+<ul><li><a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener noreferrer">OpenAI（ChatGPT 的公司）</a></li><li><a href="https://platform.claude.com/keys/api-keys" target="_blank" rel="noopener noreferrer">Claude</a></li><li><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Gemini</a></li></ul>
+<p>可能要先綁付款方式或儲值。key 通常只會完整顯示一次，請馬上存好，也不要傳給別人。</p><button popovertarget="i-key" popovertargetaction="hide">知道了</button></div>
+<div popover id="i-skill"><h2>skill 是什麼？</h2><p>一份給 Claude 的工作說明。加進去之後，Claude 就會照 Perxona 的規則寫 prompt，不用每次重新教。</p>
+<p><strong>我可以用嗎？</strong><br>要有 Claude 帳號，而且設定裡找得到 Skills。找不到的話，可能是你的方案或公司沒有開放，改選「第一次用」。</p>
+<p><strong>需要 API key 嗎？</strong><br>不用。</p><button popovertarget="i-skill" popovertargetaction="hide">知道了</button></div>
+<div popover id="i-four"><h2>四層 prompt 是什麼？</h2><p>prompt 是寫給 avatar 的說明，告訴它怎麼說話、怎麼做事。Perxona 後台分四格填：</p>
+<ul><li><strong>個性</strong>：它是誰、像什麼樣的人、怎麼說話</li><li><strong>Greeting</strong>：客人一來，第一句說什麼</li><li><strong>通用規則</strong>：每次回答都要守的事</li><li><strong>任務</strong>：遇到哪種客人、照什麼順序做</li></ul><p>每一格各按一次「複製」，貼到旁邊寫的位置，再按後台的「儲存」。</p><button popovertarget="i-four" popovertargetaction="hide">知道了</button></div>
+<div popover id="i-kb"><h2>知識庫是什麼？</h2><p>avatar 查資料的地方，放價格、時間、地址、商品介紹。prompt 教它怎麼回答，知識庫給它答案。</p>
+<p><strong>怎麼放？</strong><br>按「下載知識庫檔」，到後台的「內容 › 知識庫」上傳，等幾分鐘處理好，再勾選套用。</p><p>價格或時間變了，只要換知識庫檔，不用改 prompt。</p><button popovertarget="i-kb" popovertargetaction="hide">知道了</button></div>
+<div popover id="i-test"><h2>試跑和自動改</h2><ul><li><strong>試跑</strong>：請 AI 扮演 avatar，把每一題回答一遍，再依合格條件打分數。</li><li><strong>自動改</strong>：找原因、改 prompt、整份重跑，算一輪。變好才留下，沒變好就退回。</li></ul><p>兩個都會用到你的 key，題目越多、輪數越多，費用越高。開始前會先告訴你大約要呼叫 AI 幾次。</p><p>這是模擬，跟後台實際的回答會有差別，上線前還是要在後台試聊。</p><button popovertarget="i-test" popovertargetaction="hide">知道了</button></div>
+<div popover id="i-task"><h2>任務怎麼分？</h2><p>建議放在一個任務。分成幾個時，avatar 要自己判斷該用哪一個，可能會跳錯。</p><button popovertarget="i-task" popovertargetaction="hide">知道了</button></div>
+<div popover id="i-read"><h2>貼回來之前，先抽查</h2><p>AI 可能讀錯，或只讀到摘要。打開它附的網址，核對幾個價格和時間。</p><p><strong>讀不到，或標了「僅摘要」？</strong><br>自己打開那一頁，全選複製，貼在內容後面。也可以請客戶直接給文件。</p><p>這份內容之後會變成知識庫檔，avatar 靠它回答價格和時間。</p><button popovertarget="i-read" popovertargetaction="hide">知道了</button></div>
+<div popover id="i-fb"><h2>怎麼試聊？</h2><p>貼進後台後，在右側預覽直接跟 avatar 聊，不用發佈。</p><p>哪一句回得不好，把那段對話貼過來，再寫下你希望它怎麼回。</p><p>改完會自動存成一題案例，之後整批測試時會再確認一次。</p><button popovertarget="i-fb" popovertargetaction="hide">知道了</button></div>
+<div popover id="i-bank"><h2>可以匯入什麼？</h2><ul><li>評量系統的案例檔或測試結果</li><li>CSV 題庫</li><li>對話紀錄</li></ul><p>測試結果和對話送給 AI 前，會先遮掉手機、email 和身分證號。<strong>姓名和病況不會遮</strong>，請先自己刪掉。</p><p>「下載匯入檔」可以把這些案例帶進評量系統。</p><button popovertarget="i-bank" popovertargetaction="hide">知道了</button></div>
+<div popover id="i-retest"><h2>怎麼重測？</h2><p><strong>改一句</strong>：貼進後台，在右側預覽再問一次。</p><p><strong>用評量系統</strong>：貼進測試用的 avatar，儲存並發佈，再用同一批案例執行，到「比較」看變好和變差的題目。沒發佈就會測到舊版。</p><button popovertarget="i-retest" popovertargetaction="hide">知道了</button></div>
+<dialog id="dlg"><h2 id="dt"></h2><p>1. 貼到剛才的 AI 對話</p><button class="main" id="dc">複製指令</button><label for="dp">2. 貼回整段回答</label><textarea id="dp" style="min-height:140px"></textarea><p class="e" id="de"></p><div class="row" style="margin-top:8px"><button class="main" id="dok">繼續</button><button id="dno">取消</button></div></dialog>
+</main>
+<script type="module">
+import { check, count, LIMITS } from './core/check.js';
+import { buildGenerate, buildRevise, parse, merge, serialize } from './core/build.js';
+import * as L from './core/loop.js';
+import { api } from './core/api.js';
+const $ = i => document.getElementById(i), F = ['url','desc','name','voice','place','goal','langs','lang','avoid','extra','tasks','ekb','epr'];
+let prov = '', S = null, prev = [], src = '', cur = 0, ac = null, who = '', models = {}, bank = [], results = null, before = null, extra = { dialogs: [], raw: [] }, issues = [];
+const kbase = () => (S?.kb ? `# 客戶確認過的資料（跟下面的網站內容不同時，以這裡為準）\n${S.kb}\n\n---\n\n` : '') + src;
+const srcFor = () => who === 'easy' ? '' : kbase();
+const save = () => { try { localStorage.setItem('ppk', JSON.stringify({ f: form(), S, src, prev: prev.slice(-3), bank, results, before, issues })); } catch {} };
+const form = () => Object.fromEntries(F.map(k => [k, $(k).value]));
+const say = (id, t, err) => { $(id).hidden = !t; $(id).textContent = t || ''; $(id).classList.toggle('err', !!err); };
+
+const go = v => { for (const b of $('steps').children) { const on = b.dataset.v === v; b.setAttribute('aria-selected', on); b.classList.toggle('on', b.dataset.v <= v); b.tabIndex = on ? 0 : -1; $(b.dataset.v).hidden = !on; } $('s2').hidden = who === 'easy'; try { sessionStorage.setItem('ppk-tab', v); } catch {} scrollTo(0, 0); };
+for (const b of document.querySelectorAll('[data-v],[data-go]')) b.onclick = () => go(b.dataset.v || b.dataset.go);
+$('steps').onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; const a = [...$('steps').children], n = a[(a.indexOf(document.activeElement) + d + 3) % 3]; n.focus(); n.click(); };
+const WHO = { easy: '複製貼上', key: '用 API key', skill: 'Claude skill' };
+async function setWho(w) { if (ac) return; who = WHO[w] ? w : ''; try { who ? localStorage.setItem('ppk-who', who) : localStorage.removeItem('ppk-who'); } catch {}
+  const run = who === 'easy' || who === 'key'; $('v0').hidden = !!who; $('vs').hidden = who !== 'skill'; $('steps').hidden = !run; $('whoami').hidden = !who; $('whon').textContent = WHO[who] || '';
+  for (const v of ['v1','v2','v3','s2']) $(v).hidden = true; if (!run) return;
+  const easy = who === 'easy'; $('easy').hidden = !easy; $('gorow').hidden = easy; $('mode').hidden = easy; $('exlab').hidden = $('extra').hidden = $('file').hidden = $('fup').hidden = easy; if (easy) { mode('one'); $('help').hidden = true; } eweb();
+  let v = 'v1'; try { v = sessionStorage.getItem('ppk-tab') || (S ? 'v3' : 'v1'); } catch {} go(v); await pick(easy ? 'hand' : P[0][0]); if (models[prov]) $('aibox').open = false; }
+const eweb = () => { const has = !!$('url').value.trim(); $('eweb').hidden = !has; document.querySelectorAll('.en').forEach((e, i) => e.textContent = i + (has ? 3 : 1)); };
+$('url').addEventListener('input', eweb); for (const b of document.querySelectorAll('[data-w]')) b.onclick = () => setWho(b.dataset.w); $('rewho').onclick = () => setWho('');
+$('toTest').onclick = () => go('v3'); $('toPaste').onclick = () => { S.ready = true; show(); save(); go('v2'); };
+const aiName = () => { const n = P.find(x => x[0] === prov)?.[1], m = models[prov] && $('model').value; $('aisum').textContent = n ? `AI：${n}${m ? `（${m}）` : ''}` : '用哪個 AI？'; };
+const P = [['anthropic','Claude'],['openai','OpenAI'],['gemini','Gemini'],['hand','沒有 key，用複製貼上']];
+const info = await api('/api/info').then(r => r.json()).catch(() => ({}));
+if (info.local) P.unshift(['local','這台電腦的 Claude']);
+for (const [id, n] of P) { const b = document.createElement('button'); b.textContent = n; b.dataset.p = id; b.hidden = id === 'hand'; b.onclick = () => pick(id); $('prov').append(b); }
+async function pick(id) {
+  if (ac) return;
+  prov = id; for (const b of $('prov').children) b.setAttribute('aria-pressed', b.dataset.p === id);
+  $('keybox').hidden = id === 'local' || id === 'hand'; $('handtip').hidden = id !== 'hand';
+  const kl = { anthropic: ['https://platform.claude.com/keys/api-keys', 'Claude'], openai: ['https://platform.openai.com/api-keys', 'OpenAI'], gemini: ['https://aistudio.google.com/apikey', 'Gemini'] }[id]; $('klink').hidden = !kl; if (kl) { $('klink').href = kl[0]; $('klink').textContent = `去 ${kl[1]} 建立 key`; }
+  $('key').value = models[id]?.key || ''; $('kmsg').textContent = ''; 
+  showModels(); if (id === 'local' && !models.local) await load();
+}
+function showModels() { const m = models[prov]; $('modelbox').hidden = !m; if (m) { $('model').replaceChildren(...m.ids.map(i => new Option(i, i))); $('model').value = m.best; } aiName(); }
+async function load() {
+  const p = prov, key = $('key').value.trim(); if (p !== 'local' && !key) { $('kmsg').textContent = '請先貼上 key'; return false; }
+  $('kmsg').textContent = '連接中…';
+  try { const r = await api('/api/models', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ provider: p, key }) }); const j = await r.json(); if (!r.ok) throw new Error(j.error); if (!j.ids?.length) throw new Error('這把 key 沒有可用的模型'); models[p] = { ...j, key }; if (p === prov) { $('kmsg').textContent = '已連接'; showModels(); } return true; }
+  catch (e) { $('kmsg').textContent = e.message; return false; }
+}
+$('load').onclick = load; $('key').oninput = () => { delete models[prov]; showModels(); };
+$('model').onchange = () => { models[prov].best = $('model').value; aiName(); };
+
+async function stream(path, data, on) {
+  const r = await api(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data), signal: ac.signal });
+  if (!r.ok) throw new Error((await r.json()).error);
+  const rd = r.body.getReader(), d = new TextDecoder(); let b = '', done;
+  for (;;) { const x = await rd.read(); if (x.done) break; b += d.decode(x.value, { stream: true }); let i;
+    while ((i = b.indexOf('\n')) >= 0) { const o = JSON.parse(b.slice(0, i)); b = b.slice(i + 1); if (o.error) throw new Error(o.error); if (o.done) done = o.done; else if (!o.beat) on(o); } }
+  if (!done) throw new Error('連線中斷，請再試一次'); return done;
+}
+const LABEL = { personality: '個性', greeting: 'Greeting', global: '通用規則', todo: '待確認事項', test: '試聊題目' };
+function byHand(title, m, ok) {
+  $('dt').textContent = title; $('dp').value = ''; $('de').textContent = ''; $('dc').onclick = e => copy(`${m.system}\n\n---\n\n${m.user}${who === 'easy' && src ? '\n\n來源資料就是這個對話前面整理好的網站內容。找不到的事就說沒有，不要自己補。' : ''}`, e.currentTarget); $('dlg').showModal();
+  return new Promise((yes, no) => { $('dok').onclick = () => { try { const v = ok($('dp').value); $('dlg').onclose = null; $('dlg').close(); yes(v); } catch (e) { $('de').textContent = e.message; } }; $('dno').onclick = () => $('dlg').close(); $('dlg').onclose = () => { if ($('dlg').open) return; ac?.abort(); no(new Error('已取消')); }; });
+}
+const one = async m => { for (let n = 0; ; n++) { let t = ''; try { await stream('/api/run', { provider: prov, key: models[prov]?.key, model: $('model').value, ...m }, o => { t += o.t; }); return t; } catch (e) { if (ac.signal.aborted || n > 1 || !/429|529|503|中斷/.test(e.message)) throw e; await new Promise(r => setTimeout(r, 4000 * (n + 1))); } } };
+/** 送出一次請求；ok(text) 把回答轉成結果，格式不對就丟錯 */
+async function ask(m, id, verb, ok, live = () => '') {
+  if (prov === 'hand') { say(id, verb); return byHand(verb, m, ok); }
+  let t = '', last = ''; const t0 = Date.now(), tick = setInterval(() => say(id, `${verb}　${last || '正在想…'}（${Math.round((Date.now() - t0) / 1000)} 秒）`), 1000); say(id, verb);
+  try { await stream('/api/run', { provider: prov, key: models[prov]?.key, model: $('model').value, ...m }, o => { t += o.t; last = live(t); }); } finally { clearInterval(tick); }
+  return ok(t);
+}
+const layers = t => { const p = parse(t); const k = p.test ? 'test' : p.todo ? 'todo' : p.tasks.length ? null : ['global','greeting','personality'].find(k => k in p); return k ? `正在寫${LABEL[k]}` : p.tasks.length ? '正在寫任務' : ''; };
+const full = t => { const p = parse(t); if (!valid(p)) throw new Error(prov === 'hand' ? '讀不到四層內容，請從 ===PERSONALITY=== 開始整段貼上' : 'AI 漏寫了其中一層，請再試一次'); if (!p.complete) throw new Error(prov === 'hand' ? '回答還沒寫完。在 AI 對話裡輸入「繼續」，再把後面的內容接著貼在這一段後面' : 'AI 沒有寫完整，請再試一次'); return p; };
+const part = t => { const p = parse(t); if (!p.complete || !(p.changes || p.personality || p.greeting || p.global || p.kb || p.tasks.length)) throw new Error('回答不完整，需要從 ===CHANGES=== 到 ===END==='); return p; };
+const BTN = ['go','rev','load','undo','mk','imp','ex','clr','sim','auto','diag','fix','cfix','ready','cundo','rewho','ec1','ec2','eok'];
+function busy(on, id = 'status') { for (const i of BTN) $(i).disabled = on; $('stop').hidden = !on; $(id).after($('stop')); $('edit').readOnly = on; }
+$('stop').onclick = () => ac?.abort();
+/** 共用外殼：檢查 AI、鎖按鈕、處理錯誤與停止 */
+async function job(id, fn, needKey) {
+  if (ac) return; if (!prov) return say(id, '先在上方選一個 AI', 1);
+  if (needKey && prov === 'hand') return say(id, '試跑要一題一題問 AI，需要在上方接上 key。也可以下載匯入檔，到評量系統跑。', 1);
+  if (prov !== 'hand' && !models[prov] && !(await load())) return say(id, '還沒連上 AI，請檢查上方的 key', 1);
+  ac = new AbortController(); busy(true, id);
+  try { await fn(); } catch (e) { say(id, ac.signal.aborted ? '已停止' : e.message, !ac.signal.aborted); } finally { ac = null; busy(false, id); show(); save(); }
+}
+const known = () => kbase() + '\n' + $('desc').value + '\n' + $('avoid').value + '\n' + $('goal').value;
+const errs = s => check(s, kbase() ? known() : '').filter(x => x.level === 'error').map(x => `- ${x.where}：${x.msg}`).join('\n');
+const valid = p => p.personality && p.greeting && p.global && p.tasks.length;
+
+let thinOk = '';
+const blocked = () => { $('extra').closest('details').open = true; $('help').hidden = false; };
+const readPrompt = u => `請讀這個網站的公開頁面，把內容整理成一份純文字檔：${u}
+
+要讀的頁面：首頁、關於、全部商品或服務、價格、常見問題、門市或聯絡方式、活動、運送與退換貨。
+
+每一頁照這個格式寫：
+# 頁面名稱
+網址：這一頁的完整網址
+內容：照網站原文整理，商品名稱、價格、尺寸、時間、地址、電話逐字照抄，不要翻譯或改寫
+這一頁的連結：按鈕或商品名稱：完整網址
+
+規則：
+- 只寫你真的在網頁上讀到的內容。不要用記憶、搜尋摘要或推測補上。
+- 讀不到的頁面，列在最後的「讀不到的頁面」，不要猜內容。
+- 不要摘要，不要加評論。工具只給你摘要、拿不到原文的段落，標上「【僅摘要】」。
+- 最後給我可以下載的 .txt 檔；不能給檔案，就把全文放在一個程式碼框裡。`;
+const need = () => { if ($('url').value.trim() || $('desc').value.trim()) return true; say('status', '先給網站或描述，其中一個就可以', 1); $('url').focus(); return false; };
+$('ec1').onclick = e => need() && copy(readPrompt($('url').value.trim()), e.currentTarget);
+$('ec2').onclick = e => { if (!need()) return; const f = form(), m = buildGenerate({ form: f, source: f.url.trim() ? '（就是這個對話前面整理好的網站內容，請直接用。如果前面沒有，請先說沒有，不要自己編。）' : '' }); copy(`${m.system}\n\n---\n\n${m.user}`, e.currentTarget); };
+$('eup').onclick = () => $('efile').click(); $('efile').onchange = async e => { for (const x of e.target.files) $('ekb').value = await x.text(); e.target.value = ''; save(); };
+$('eok').onclick = () => { try { if (!need()) return; if ($('url').value.trim() && !$('ekb').value.trim()) { $('ekb').focus(); throw new Error('第 2 步還沒貼。這份內容之後要當知識庫檔，avatar 才答得出價格和時間'); }
+  const p = full($('epr').value); if (S && !confirm('會用新的一版取代目前內容，可以按「回到上一版」復原。要繼續嗎？')) return;
+  src = $('ekb').value.trim(); if (S) prev.push(S); S = p; cur = 0; results = before = null; issues = []; $('epr').value = ''; skip = false; say('cstatus', ''); say('status', ''); show(); save(); go('v2'); } catch (x) { say('status', x.message, 1); } };
+$('skcopy').onclick = e => copy($('sksay').value, e.currentTarget);
+$('hcopy').onclick = e => copy(readPrompt($('url').value.trim()), e.currentTarget); $('hup').onclick = $('fup').onclick = () => $('file').click();
+// 從網頁複製貼上時，純文字會丟掉連結，所以從剪貼簿的網頁格式把連結補回來
+for (const id of ['extra','ekb']) $(id).addEventListener('paste', e => { const h = e.clipboardData.getData('text/html'), p = e.clipboardData.getData('text/plain'); if (!h || !p) return;
+  const seen = new Set(), ls = [...new DOMParser().parseFromString(h, 'text/html').querySelectorAll('a[href]')].map(a => [a.textContent.replace(/\s+/g, ' ').trim(), a.getAttribute('href')]).filter(([x, u]) => x && x.length < 60 && /^(https?:|tel:|mailto:)/i.test(u) && !seen.has(u) && seen.add(u)).slice(0, 80);
+  if (!ls.length) return; e.preventDefault(); const b = $(id); b.setRangeText(`${b.value && !b.value.endsWith('\n') ? '\n\n' : ''}${p.trim()}\n\n這一頁的連結：\n${ls.map(([x, u]) => `- ${x}：${u}`).join('\n')}\n\n`, b.selectionStart, b.selectionEnd, 'end'); save(); });
+$('go').onclick = () => {
+  const f = form(); if (!f.url.trim() && !f.desc.trim() && !f.extra.trim()) { say('status', '先給網站或描述，其中一個就可以', 1); return $('url').focus(); }
+  if (S && !confirm('會產生新的一版取代目前內容，可以按「回到上一版」復原。要繼續嗎？')) return;
+  job('status', async () => {
+    let site = '', note = '';
+    if (f.url.trim()) { $('help').hidden = true; say('status', '正在讀網站…'); let r; try { r = await stream('/api/crawl', { url: f.url }, o => say('status', `正在讀網站：第 ${o.page.n} 頁　${o.page.title}`)); site = r.text;
+      if (r.thin && !f.extra.trim() && thinOk !== f.url) { thinOk = f.url; throw new Error('網站上只讀到很少文字，可能是用圖片或程式顯示內容。要直接用現有的內容，再按一次「產生基準版」'); }
+      note = r.thin ? '網站上讀到的文字很少。' : `讀了 ${r.pages.length} 頁。`; } catch (e) { if (ac.signal.aborted) throw e; if (!f.extra.trim()) { blocked(); throw new Error(`${e.message}。`); } note = `${e.message}，這次用你提供的資料。`; } }
+    const from = [site, f.extra.trim() && '# 客戶提供的資料\n' + f.extra.trim()].filter(Boolean).join('\n\n---\n\n');
+    if (from.length > 90000) note += '資料很多，只用前 9 萬字來寫。';
+    let p = await ask(buildGenerate({ form: f, source: from }), 'status', '產生基準版', full, layers);
+    src = from; const bad = errs(p);
+    if (bad && prov !== 'hand') { try { p = { ...merge(p, await ask(buildRevise({ sections: p, source: src, problems: bad }), 'status', '自動修正', part, layers)), changes: undefined }; } catch (e) { if (ac.signal.aborted) throw e; note += '自動修正沒有成功，請看下面標紅的地方。'; } }
+    if (S) prev.push(S); S = p; cur = 0; results = before = null; issues = []; skip = false; say('cstatus', ''); say('status', note + '基準版好了。'); show(); go('v2');
+  });
+};
+const copy = async (t, b) => { const o = b.textContent; try { await navigator.clipboard.writeText(t); b.textContent = '已複製'; } catch { b.textContent = '複製失敗'; } setTimeout(() => b.textContent = o, 1500); };
+const revise = async (s, feedback, wantCase) => { const x = await ask(buildRevise({ sections: s, feedback, source: srcFor(), wantCase }), 'rstatus', '修改 prompt', part, layers); return { x, next: merge(s, x) }; };
+const accept = next => { prev.push(S); S = next; $('next').hidden = false; };
+$('rev').onclick = () => { const fb = $('fb').value.trim(); if (!fb) return say('rstatus', '先貼上回得不好的那一句', 1);
+  job('rstatus', async () => { const { x, next } = await revise(S, fb, true); accept(next); let n = 0;
+    if (x.cases) try { const c = L.readCases(x.cases).map((c, i) => ({ ...c, key: `FB-${String(bank.filter(b => /^FB-/.test(b.key)).length + i + 1).padStart(2, '0')}`, tags: [...c.tags.filter(t => t !== '每輪重考').slice(0, 9), '每輪重考'] })); bank = L.addCases(bank, c); n = c.length; } catch {}
+    say('rstatus', (x.changes || '改好了。') + (n ? '\n\n已把這個問題加進案例。' : '')); $('fb').value = ''; }); };
+
+// ---- 整批 ----
+const mode = m => { for (const b of $('mode').children) b.setAttribute('aria-selected', b.dataset.m === m); $('one').hidden = m !== 'one'; $('many').hidden = m !== 'many'; };
+for (const b of $('mode').children) b.onclick = () => mode(b.dataset.m); mode('one');
+$('mk').onclick = () => job('rstatus', async () => { const c = await ask(L.buildCases({ sections: S, source: kbase(), serialize }), 'rstatus', '出題', L.readCases); bank = L.addCases(bank, c); say('rstatus', `加了 ${c.length} 題，請看過一遍再用，尤其是合格條件。`); });
+$('imp').onclick = () => $('bf').click();
+$('bf').onchange = async e => { const msg = []; for (const f of e.target.files) { try { const r = L.readFile(f.name, await f.text());
+    const fresh = r.cases.filter(c => !bank.some(b => b.key === c.key && b.name === c.name)); const same = new Map(r.cases.filter(c => !fresh.includes(c)).map(c => [c.key, c])); const at = bank.length; bank = L.addCases(bank.map(b => same.get(b.key) || b), fresh);
+    const ren = new Map(fresh.map((c, i) => [c.key, bank[at + i].key]));
+    if (r.results.length) { before = results; results = r.results.map(x => ({ ...x, key: ren.get(x.key) || x.key })); issues = []; }
+    extra.dialogs.push(...r.dialogs); if (r.kind === 'raw') extra.raw.push(await f.text());
+    msg.push(`${f.name}：` + ([r.cases.length && `${r.cases.length} 題案例`, r.results.length && `${r.results.length} 筆結果`, r.dialogs.length && `${r.dialogs.length} 段對話`].filter(Boolean).join('、') || '看不出欄位，會整份交給 AI 讀')); } catch (x) { msg.push(x.message); } }
+  e.target.value = ''; say('rstatus', msg.join('\n')); show(); save(); };
+$('ex').onclick = () => { const bad = L.validate({ version: 1, cases: bank }); if (bad.length) return say('rstatus', '不符合匯入格式：\n' + bad.slice(0, 5).join('\n'), 1); down(`${stem()}_評量案例.json`, L.caseFile(bank)); say('rstatus', `已下載 ${bank.length} 題。在評量系統的「案例」匯入；同題號已經在裡面的會自動略過。`); };
+$('clr').onclick = () => { if (!confirm('要清空案例、結果和原因嗎？prompt 不會變。')) return; bank = []; results = before = null; issues = []; extra = { dialogs: [], raw: [] }; say('rstatus', ''); show(); save(); };
+const turns = () => bank.reduce((a, c) => a + c.turns.length, 0), quiet = (k, m) => one(m);
+$('sim').onclick = () => { const n = turns() + Math.ceil(bank.length / 6); if (!confirm(`會呼叫 AI 約 ${n} 次，費用算在你的帳號。要開始嗎？`)) return;
+  job('rstatus', async () => { const r = await L.simulate({ cases: bank, sections: S, source: kbase(), ask: quiet, serialize, on: m => say('rstatus', m) }); before = results; results = r; issues = []; say('rstatus', '試跑完成。'); }, true); };
+$('auto').onclick = () => { const k = +$('rounds').value, n = (turns() + Math.ceil(bank.length / 6)) * (k + 1) + k * 2; if (!confirm(`自動改 ${k} 輪，每輪整份重跑，最多呼叫 AI 約 ${n} 次，費用算在你的帳號。通過變多、而且沒有弄壞「每輪重考」的題，才會留下新版；全部通過就提早結束。要開始嗎？`)) return;
+  job('rstatus', async () => { const old = S, log = []; before = null;
+    const r = await L.autoLoop({ rounds: k, sections: S, cases: bank, source: kbase(), serialize, on: m => say('rstatus', [...log, m].join('\n')), ok: s => !errs(s), ask: quiet,
+      revise: async (s, fb) => merge(s, part(await one(buildRevise({ sections: s, feedback: fb, source: kbase() })))),
+      onRound: o => { const p = o.results.filter(x => x.status === 'pass').length; log.push(o.before ? `第 ${o.n} 輪：通過 ${p} / ${o.results.length} 題，${o.note}` : `原本通過 ${p} / ${o.results.length} 題`); if (o.kept) { if (!before && !o.before) before = o.results; results = o.results; if (o.sections !== S) { if (S === old) prev.push(old); S = o.sections; $('next').hidden = false; } show(); save(); } } });
+    issues = r.issues; say('rstatus', [...log, r.why].join('\n')); }, true); };
+$('diag').onclick = () => { const raw = [...extra.raw, $('paste').value.trim()].filter(Boolean).join('\n\n'), f = L.failureText({ results: results || [], dialogs: extra.dialogs, raw });
+  if (!f.text) return say('rstatus', '還沒有可以看的結果。先試跑、匯入結果，或貼上評量系統的結果。', 1);
+  job('rstatus', async () => { issues = await ask(L.buildDiagnose({ sections: S, source: kbase(), failures: f.text, serialize }), 'rstatus', '找出原因', L.readIssues); extra = { dialogs: [], raw: [] }; $('paste').value = ''; say('rstatus', (issues.length ? `整理成 ${issues.length} 個原因。` : '沒有找到需要改的問題。') + (f.used < f.total ? `資料太多，只看了前 ${f.used} 筆，共 ${f.total} 筆。改完再跑一次看剩下的。` : '')); }); };
+$('fix').onclick = () => { const pick = issues.filter((x, i) => $(`i${i}`)?.checked); if (!pick.length) return say('rstatus', '先勾選要改的項目', 1);
+  job('rstatus', async () => { const { x, next } = await revise(S, L.issueText(pick)); accept(next); issues = issues.filter(i => !pick.includes(i)); say('rstatus', (x.changes || '改好了。') + '\n\n整份再跑一次，確認修好了，也沒有弄壞別的題。'); }); };
+$('todoDl').onclick = () => down(`${stem()}_要補的事.md`, issues.filter(i => i.fix !== 'prompt').map(i => `## ${L.LAYERS[i.fix]}：${i.title}\n案例：${i.keys.join('、')}\n原因：${i.detail}\n要做的事：${i.todo}\n`).join('\n'));
+const el = (t, x, c) => { const e = document.createElement(t); if (x) e.textContent = x; if (c) e.className = c; return e; };
+const fold = (chip, cls, title, body) => { const d = el('details'), s = el('summary'); if (chip) s.append(el('span', chip, 'chip ' + cls), ' '); s.append(title); d.append(s, el('pre', body)); return d; };
+function many() {
+  $('bn').textContent = bank.length; $('bank').hidden = !bank.length; for (const i of ['ex','clr','sim']) $(i).hidden = !bank.length;
+  $('autoBox').style.display = bank.length ? 'flex' : 'none';
+  $('bank').replaceChildren(...bank.map(c => fold(c.key, '', `${c.name}${c.tags?.length ? `（${c.tags.join('、')}）` : ''}`, [...(c.checks || []).map(k => `每一輪：${k.name}`), ...c.turns.map((t, i) => `第 ${i + 1} 輪　${t.user_input}\n${(t.checks || []).map(k => `・${k.params?.criteria || k.name}`).join('\n')}`)].join('\n'))));
+  $('res').hidden = !results; if (results) { const n = k => results.filter(r => r.status === k).length, d = before && L.compare(before, results);
+    $('sum').replaceChildren(el('span', `通過 ${n('pass')}`, 'chip p'), el('span', `未過 ${n('fail')}`, 'chip f'), el('span', `無法判定 ${n('skip') + n('look')}`, 'chip'));
+    $('cmp').textContent = d && (d.fixed.length || d.broken.length) ? `跟上一次比：變好 ${d.fixed.length} 題${d.fixed.length ? `（${d.fixed.join('、')}）` : ''}，變差 ${d.broken.length} 題${d.broken.length ? `（${d.broken.join('、')}）` : ''}` : d ? '跟上一次比：沒有變化' : '';
+    const bad = results.filter(r => r.status !== 'pass'); $('fails').hidden = !bad.length; $('fails').replaceChildren(...bad.map(r => fold(r.status === 'fail' ? '未過' : '無法判定', r.status === 'fail' ? 'f' : '', `${r.key}　${r.name}`, [r.reason, ...r.turns.map(t => [t.say && `客人：${t.say}`, t.reply && `avatar：${t.reply}`].filter(Boolean).join('\n'))].filter(Boolean).join('\n\n')))); }
+  $('iss').hidden = !issues.length; $('fix').hidden = !issues.some(i => i.fix === 'prompt'); $('todoDl').hidden = !issues.some(i => i.fix !== 'prompt');
+  $('isl').replaceChildren(...issues.map((x, i) => { const d = el('div', '', 'issue'), l = el('label'), c = el('input'); c.type = 'checkbox'; c.id = `i${i}`; c.checked = x.fix === 'prompt'; c.disabled = x.fix !== 'prompt'; l.append(c, el('span', x.title, 't'), el('span', L.LAYERS[x.fix], 'chip ' + (x.fix === 'prompt' ? 'k' : ''))); d.append(l, el('p', `${x.keys.length ? x.keys.join('、') + '\n' : ''}${x.detail}\n→ ${x.todo}`)); return d; }));
+}
+$('undo').onclick = $('cundo').onclick = e => { S = prev.pop(); cur = 0; say(e.currentTarget.id === 'undo' ? 'rstatus' : 'cstatus', '已回到上一版。'); show(); save(); };
+
+const items = () => [['個性','Avatar › 角色 › 個性','personality'],['Greeting','Avatar › 任務 › Greeting','greeting'],['通用規則','Avatar › 任務 › 通用規則','global'],...S.tasks.map((t, i) => [S.tasks.length > 1 ? t.name : '任務','Avatar › 任務 › 新增任務 › 描述', i])];
+const val = (k, v) => { if (typeof k === 'number') { if (v !== undefined) S.tasks[k].text = v; return S.tasks[k].text; } if (v !== undefined) S[k] = v; return S[k] || ''; };
+function meter() { const k = items()[cur][2], n = count(val(k)), m = LIMITS[typeof k === 'number' ? 'task' : k]; $('cnt').textContent = `${n.toLocaleString()} / ${m.toLocaleString()} 字`; $('cnt').className = n > m ? 'over' : ''; }
+const list = (el, h, rows) => { el.replaceChildren(); if (!rows.length) return; const t = document.createElement('strong'); t.textContent = h; const u = document.createElement('ul'); for (const [x, c] of rows) { const l = document.createElement('li'); l.textContent = x; if (c) l.className = c; u.append(l); } el.append(t, u); };
+const bul = t => (t || '').split('\n').map(l => l.replace(/^\s*(?:[-•]|\d+[.、])\s*/, '').trim()).filter(Boolean).map(l => [l]);
+// ---- 確認 ----
+const asks = () => bul(S.todo).map(([q]) => ({ q, a: (S.ans ||= {})[q] || {} })), open = () => asks().filter(x => !x.a.v || (x.a.v === 'edit' && !x.a.done));
+const issue = (chip, cls, title) => { const d = el('div', '', 'issue'), l = el('label'); if (chip) l.append(el('span', chip, 'chip ' + cls)); l.append(el('span', title, 't')); d.append(l); return d; };
+function askRows() {
+  const as = asks(), left = open().length, bad = check(S, kbase() ? known() : ''); let any = false;
+  const rows = bad.map((x, i) => { const d = el('div', '', 'issue'), l = el('label'), c = el('input'); c.type = 'checkbox'; c.dataset.lint = `${x.where}：${x.msg}`; c.checked = x.level === 'error'; l.append(c, el('span', `${x.where}：${x.msg}`, 't'), el('span', x.level === 'error' ? '必改' : '建議', 'chip ' + (x.level === 'error' ? 'f' : ''))); d.append(l); return d; });
+  for (const { q, a } of as) { if (a.done) { rows.push(issue('已處理', 'p', q)); continue; }
+    const d = issue('', '', q), box = el('div', '', 'ans');
+    for (const [v, n] of [['ok', '沒問題'], ['edit', '要改'], ['later', '之後再補']]) { const b = el('button', n); b.setAttribute('aria-pressed', a.v === v); b.onclick = () => { S.ans[q] = { ...a, v }; askRows(); save(); if (v === 'edit') [...document.querySelectorAll('#asks input[data-q]')].find(i => i.dataset.q === q)?.focus(); }; box.append(b); }
+    if (a.v === 'edit') { const i = el('input'); i.dataset.q = q; i.value = a.note || ''; i.placeholder = '寫下正確的內容，例如：名字改成小光'; i.setAttribute('aria-label', '正確的內容'); i.oninput = () => { S.ans[q].note = i.value; save(); }; box.append(i); }
+    d.append(box); rows.push(d); }
+  any = bad.length || as.some(x => x.a.v === 'edit' && !x.a.done);
+  $('asks').replaceChildren(...rows); $('askp').textContent = !rows.length ? '檢查好了，可以去貼上' : left ? `還有 ${left} 項要確認` : bad.some(x => x.level === 'error') ? '還有必改的項目' : '都確認好了';
+  $('cfix').hidden = !any; $('cfix').className = any ? 'main' : ''; $('ready').className = any ? '' : 'main'; $('ready').textContent = '去貼上'; skip = false;
+}
+$('cfix').onclick = () => {
+  const ed = asks().filter(x => x.a.v === 'edit' && !x.a.done), empty = ed.find(x => !x.a.note?.trim()); if (empty) { say('cstatus', '「要改」的項目請先寫下正確的內容', 1); return [...document.querySelectorAll('#asks input[data-q]')].find(i => i.dataset.q === empty.q)?.focus(); }
+  const li = [...document.querySelectorAll('#asks input[data-lint]:checked')].map(c => c.dataset.lint); if (!ed.length && !li.length) return say('cstatus', '先勾選或寫下要改的地方', 1);
+  const fb = [ed.length && '客戶確認的答案：\n' + ed.map(x => `- 問：${x.q}\n  答：${x.a.note.trim()}`).join('\n'), li.length && '自動檢查找到的問題，請修正：\n' + li.map(x => `- ${x}`).join('\n')].filter(Boolean).join('\n\n');
+  job('cstatus', async () => { const x = await ask(buildRevise({ sections: S, feedback: fb, source: srcFor(), confirm: true }), 'cstatus', '修改 prompt', part, layers), next = merge(S, x);
+    next.ans = { ...S.ans }; for (const e of ed) next.ans[e.q] = { ...e.a, done: true }; if (x.kb) next.kb = [S.kb, x.kb].filter(Boolean).join('\n');
+    accept(next); say('cstatus', (x.changes || '改好了。') + (x.kb ? `\n\n已補進知識庫檔：\n${x.kb}` : '')); }); };
+let skip = false;
+$('ready').onclick = () => { const n = open().length, e = errs(S); if ((n || e) && !skip) { skip = true; say('cstatus', [n && `還有 ${n} 項沒確認。`, e && '還有必改的項目。'].filter(Boolean).join('') + '可以先處理，或再按一次先跳過。', 1); $('ready').textContent = '先跳過，去貼上'; return; }
+  skip = false; say('cstatus', ''); S.ready = true; show(); save(); scrollTo(0, 0); };
+$('back').onclick = () => { S.ready = false; show(); save(); scrollTo(0, 0); };
+function pasteRows() {
+  $('pl').replaceChildren(...items().map(([n, w, k]) => { const d = el('div', '', 'pr'), i = el('div'), c = count(val(k)), m = LIMITS[typeof k === 'number' ? 'task' : k], b = el('button', '複製'); i.append(el('strong', n), el('span', w, 'mute')); b.setAttribute('aria-label', `複製${n}`); b.onclick = () => copy(val(k), b); d.append(i, el('span', `${c.toLocaleString()} / ${m.toLocaleString()} 字`, c > m ? 'over' : 'mute'), b); return d; }));
+  const l = asks().filter(x => !x.a.done && x.a.v !== 'ok').map(x => [x.q]); $('lbox').hidden = !l.length; $('lsum').textContent = `還有 ${l.length} 項沒確認`; list($('later'), '', l);
+}
+function lint() { askRows(); }
+function show() {
+  $('s3').hidden = $('s4').hidden = !S; for (const e of document.querySelectorAll('.none')) e.hidden = !!S; if (!S) return; const it = items(); if (cur >= it.length) cur = 0;
+  $('tabs').replaceChildren(...it.map(([n], i) => { const b = document.createElement('button'); b.textContent = n; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', i === cur); b.onclick = () => { cur = i; show(); }; return b; }));
+  $('ask1').hidden = !!S.ready; $('paste2').hidden = !S.ready; pasteRows(); $('edit').value = val(it[cur][2]); meter(); lint();
+  list($('test'), '', bul(S.test)); $('undoRow').hidden = $('cundo').hidden = !prev.length; many(); $('kbtip').hidden = !kbase();
+}
+let tm; $('edit').oninput = () => { val(items()[cur][2], $('edit').value); meter(); clearTimeout(tm); tm = setTimeout(() => { lint(); save(); }, 400); };
+const down = (n, t) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/plain;charset=utf-8' })); a.download = n; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+const stem = () => { try { return new URL(/^https?:/.test($('url').value) ? $('url').value : 'https://' + $('url').value).hostname.replace(/^www\./, ''); } catch { return 'avatar'; } };
+$('dl').onclick = () => down(`${stem()}_prompt.txt`, serialize(S) + `\n===TODO===\n${S.todo || ''}\n===TEST===\n${S.test || ''}\n===END===\n`);
+$('kb').onclick = () => down(`${stem()}_知識庫.txt`, kbase());
+$('file').onchange = async e => { for (const x of e.target.files) $('extra').value += `\n\n# ${x.name}\n${await x.text()}`; const n = [...e.target.files].map(x => x.name).join('、'); e.target.value = ''; save(); say('status', `已加入 ${n}，其他資料共 ${$('extra').value.length.toLocaleString()} 字。按「產生基準版」繼續。`); };
+for (const k of F) $(k).addEventListener('change', save);
+try { const o = JSON.parse(localStorage.getItem('ppk') || 'null'); if (o) { for (const k of F) if (o.f?.[k]) $(k).value = o.f[k]; S = o.S; src = o.src || ''; prev = o.prev || []; bank = o.bank || []; results = o.results || null; before = o.before || null; issues = o.issues || []; show(); } } catch {}
+let w0 = ''; try { w0 = localStorage.getItem('ppk-who') || ''; } catch {} await setWho(w0);
+</script></body></html>
